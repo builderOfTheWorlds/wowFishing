@@ -1,0 +1,40 @@
+[keys]
+cast = "4"
+interact = "i"
+toggle_hotkey = "ctrl+alt+f"   # start/stop fishing loop
+quit_hotkey = "ctrl+alt+q"     # stop and exit program
+
+[window]
+title_contains = "World of Warcraft"   # exact window title (not a substring)
+window_class = "waApplication Window"  # WoW's window class; avoids matching browser tabs
+mode = "background"   # "foreground": SendInput, WoW must be focused. "background": PostMessage to the
+                      # WoW window, works while you use other apps (modifier combos may not register;
+                      # use plain-key bindings, and enable WoW's "Sound in Background")
+
+[audio]
+fingerprint_path = "data/splash_fingerprint.npy"
+window_s = 1.0          # length of audio compared against fingerprint
+hop_s = 0.1             # how often the comparison runs
+similarity_threshold = 0.85
+min_rms = 0.01          # ignore anything quieter than this
+cooldown_s = 3.0        # ignore further hits after a detection
+
+[timing]               # all values in seconds; median + sigma (log-normal), clipped to [min, max]
+post_cast_ignore  = { median = 1.8,  sigma = 0.15, min = 1.2, max = 2.6 }   # ignore audio right after casting
+reaction          = { median = 0.35, sigma = 0.30, min = 0.15, max = 0.80 } # bite sound -> interact
+recast_delay      = { median = 2.0,  sigma = 0.35, min = 1.1,  max = 4.5 }  # after interact -> cast
+key_hold_ms       = { median = 80,   sigma = 0.30, min = 40,   max = 160 }
+bite_timeout_s    = 28.0
+
+[variability]
+late_reaction_chance = 0.01   # occasionally react slowly (adds 1.5-2.5s)
+skip_bite_chance = 0.0        # was 0.02; set >0 to occasionally ignore a bite on purpose
+distraction_every = [20, 60]  # casts between long pauses (random in range)
+distraction_s = [5, 45]
+break_every_min = [30, 90]    # minutes of fishing between breaks
+break_min = [3, 10]           # break length in minutes
+
+[limits]
+max_consecutive_timeouts = 4
+max_session_hours = 4.0
+dry_run = false               # true: log keypresses instead of sending them

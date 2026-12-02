@@ -1,0 +1,6 @@
+numpy==2.5.5
+scipy==1.18.1
+PyAudioWPatch==0.2.12.9
+keyboard==0.13.5
+pywin32==312
+pytest==9.2.0
