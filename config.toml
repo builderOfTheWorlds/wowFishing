@@ -1,8 +1,9 @@
 [keys]
-cast = "4"
+cast = ";"
 interact = "i"
 toggle_hotkey = "ctrl+alt+f"   # start/stop fishing loop
 quit_hotkey = "ctrl+alt+q"     # stop and exit program
+detect_manual_cast = true      # pressing the cast key yourself in WoW restarts the bite timer (no double cast)
 
 [window]
 title_contains = "World of Warcraft"   # exact window title (not a substring)
@@ -12,15 +13,20 @@ mode = "background"   # "foreground": SendInput, WoW must be focused. "backgroun
                       # use plain-key bindings, and enable WoW's "Sound in Background")
 
 [audio]
+device = "Speakers (Realtek USB Audio)"   # loopback device (name substring) that WoW plays to; "" = Windows default output
 fingerprint_path = "data/splash_fingerprint.npy"
 window_s = 1.0          # length of audio compared against fingerprint
 hop_s = 0.1             # how often the comparison runs
 similarity_threshold = 0.85
-min_rms = 0.01          # ignore anything quieter than this
+min_rms = 0.02          # ignore anything quieter than this (real bites here: ~0.03-0.08; the ambient loop: <=0.02)
+min_snr_db = 12.0       # splash must rise this many dB above the rolling background (1-8 kHz); 0 disables
+snr_floor_db = 3.0      # a frame counts as "elevated" when it is at least this far above the background
+snr_sustain_s = 0.5     # ...and the rise must stay elevated for this long (rejects short blips)
+background_s = 3.0      # rolling background = median of this much audio before the window
 cooldown_s = 3.0        # ignore further hits after a detection
 
 [timing]               # all values in seconds; median + sigma (log-normal), clipped to [min, max]
-post_cast_ignore  = { median = 1.8,  sigma = 0.15, min = 1.2, max = 2.6 }   # ignore audio right after casting
+post_cast_ignore  = { median = 2.4,  sigma = 0.12, min = 2.0, max = 3.0 }   # ignore audio right after casting
 reaction          = { median = 0.35, sigma = 0.30, min = 0.15, max = 0.80 } # bite sound -> interact
 recast_delay      = { median = 2.0,  sigma = 0.35, min = 1.1,  max = 4.5 }  # after interact -> cast
 key_hold_ms       = { median = 80,   sigma = 0.30, min = 40,   max = 160 }
@@ -33,6 +39,14 @@ distraction_every = [20, 60]  # casts between long pauses (random in range)
 distraction_s = [5, 45]
 break_every_min = [30, 90]    # minutes of fishing between breaks
 break_min = [3, 10]           # break length in minutes
+
+[nudge]                       # sidestep every few catches so an addon's periodic lure re-apply can't leave us out of sync
+enabled = true
+every_catches = [8, 15]       # confirmed catches between nudges (random in range)
+left_key = "q"                # your in-game strafe-left / strafe-right bindings (plain keys)
+right_key = "e"
+hold_s = [0.10, 0.25]         # strafe key hold time; alternates left/right so there is no net drift
+user_idle_s = 3.0             # if WoW is focused and you touched keyboard/mouse this recently, skip (retry next catch)
 
 [limits]
 max_consecutive_timeouts = 4

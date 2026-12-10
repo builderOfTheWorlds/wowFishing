@@ -20,6 +20,9 @@ SCANCODES = {
     "a": 0x1E, "s": 0x1F, "d": 0x20, "f": 0x21, "g": 0x22, "h": 0x23,
     "j": 0x24, "k": 0x25, "l": 0x26,
     "z": 0x2C, "x": 0x2D, "c": 0x2E, "v": 0x2F, "b": 0x30, "n": 0x31, "m": 0x32,
+    # punctuation (US layout; '+' is omitted because it is the combo separator)
+    ";": 0x27, "'": 0x28, ",": 0x33, ".": 0x34, "/": 0x35, "[": 0x1A, "]": 0x1B,
+    "\\": 0x2B, "-": 0x0C, "=": 0x0D, "`": 0x29, "space": 0x39,
 }
 
 
@@ -62,6 +65,9 @@ def _send(scancode: int, up: bool) -> None:
 class InputSender:
     """Foreground mode: global SendInput (only reaches the focused window)."""
 
+    injects_global_input = True        # SendInput shows up in GetLastInputInfo, like real user input
+    last_send_tick: int | None = None  # GetTickCount() after our last keypress; lets the guard tell it from user input
+
     def __init__(self, humanizer, dry_run: bool = False, sleep=time.sleep):
         self.humanizer = humanizer
         self.dry_run = dry_run
@@ -72,10 +78,17 @@ class InputSender:
 
     def tap(self, combo: str) -> None:
         """Press combo: modifiers down (staggered), main key held a random time, release in reverse."""
+        self._press(combo, self.humanizer.key_hold_s())
+
+    def hold(self, combo: str, seconds: float) -> None:
+        """Like tap, but the main key is held for an explicit duration (e.g. a short strafe)."""
+        self._press(combo, seconds)
+
+    def _press(self, combo: str, hold_s: float) -> None:
         codes = parse_combo(combo)
-        log(TRACE, "tap_enter", combo=combo, dry_run=self.dry_run)
+        log(TRACE, "press_enter", combo=combo, hold_s=hold_s, dry_run=self.dry_run)
         if self.dry_run:
-            log(logging.INFO, "dry_run_tap", combo=combo)
+            log(logging.INFO, "dry_run_press", combo=combo, hold_s=round(hold_s, 3))
             return
         pressed = []
         try:
@@ -83,12 +96,14 @@ class InputSender:
                 self._key(code, up=False)
                 pressed.append(code)
                 self.sleep(self.humanizer.rng.uniform(0.01, 0.04))
-            self.sleep(self.humanizer.key_hold_s())
+            self.sleep(hold_s)
         finally:
             for code in reversed(pressed):  # never leave a key stuck down
                 self._key(code, up=True)
                 self.sleep(self.humanizer.rng.uniform(0.005, 0.03))
-        log(TRACE, "tap_exit", combo=combo)
+            if self.injects_global_input:
+                self.last_send_tick = ctypes.windll.kernel32.GetTickCount()
+        log(TRACE, "press_exit", combo=combo)
 
 
 WM_KEYDOWN, WM_KEYUP = 0x0100, 0x0101
@@ -100,6 +115,8 @@ class BackgroundInputSender(InputSender):
     Caveat: posted messages do not update the global modifier state, so combos like ctrl+i
     may not register in-game; prefer plain-key bindings in this mode.
     """
+
+    injects_global_input = False  # PostMessage does not touch the system idle timer
 
     def __init__(self, humanizer, find_hwnd, dry_run: bool = False, sleep=time.sleep):
         super().__init__(humanizer, dry_run, sleep)

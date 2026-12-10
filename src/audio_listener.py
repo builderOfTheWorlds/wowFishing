@@ -8,9 +8,30 @@ import pyaudiowpatch as pyaudio
 from src.logging_setup import log
 
 
+def pick_loopback(devices: list[dict], default: dict, wanted: str = "") -> dict:
+    """Choose the loopback device whose name contains `wanted` (case-insensitive); else the system default.
+
+    WoW plays to a fixed output device, which may differ from the Windows default output. Capturing the
+    wrong one yields pure silence, so allow pinning it by name.
+    """
+    wanted = (wanted or "").strip().lower()
+    if not wanted:
+        return default
+    matches = [d for d in devices if wanted in d["name"].lower()]
+    if not matches:
+        log(logging.WARNING, "audio_device_not_found", wanted=wanted, using=default["name"],
+            available=[d["name"] for d in devices])
+        return default
+    if len(matches) > 1:
+        log(logging.WARNING, "audio_device_ambiguous", wanted=wanted, using=matches[0]["name"],
+            matches=[d["name"] for d in matches])
+    return matches[0]
+
+
 class AudioListener:
-    def __init__(self, chunk_s: float = 0.05):
+    def __init__(self, chunk_s: float = 0.05, device: str = ""):
         self.chunk_s = chunk_s
+        self.device = device
         self._pa = None
         self._stream = None
         self.q: queue.Queue = queue.Queue(maxsize=400)
@@ -20,7 +41,8 @@ class AudioListener:
     def start(self) -> None:
         self._pa = pyaudio.PyAudio()
         try:
-            dev = self._pa.get_default_wasapi_loopback()
+            default = self._pa.get_default_wasapi_loopback()
+            dev = pick_loopback(list(self._pa.get_loopback_device_info_generator()), default, self.device)
         except Exception as exc:
             log(logging.ERROR, "loopback_device_not_found", error=str(exc))
             self._pa.terminate()
