@@ -38,7 +38,7 @@ skip_bite_chance = 0.0        # was 0.02; set >0 to occasionally ignore a bite o
 distraction_every = [20, 60]  # casts between long pauses (random in range)
 distraction_s = [5, 45]
 break_every_min = [30, 90]    # minutes of fishing between breaks
-break_min = [3, 10]           # break length in minutes
+break_min = [1, 5]           # break length in minutes
 
 [nudge]                       # sidestep every few catches so an addon's periodic lure re-apply can't leave us out of sync
 enabled = true
@@ -50,5 +50,5 @@ user_idle_s = 3.0             # if WoW is focused and you touched keyboard/mouse
 
 [limits]
 max_consecutive_timeouts = 4
-max_session_hours = 4.0
+max_session_hours = 10.0
 dry_run = false               # true: log keypresses instead of sending them
