@@ -63,6 +63,7 @@ class SplashDetector:
         self._band = (freqs >= TRANSIENT_BAND[0]) & (freqs <= TRANSIENT_BAND[1])
         self._hann = np.hanning(self.frame)
         self._frames: deque = deque(maxlen=self.win_frames + bg_frames)
+        self.last_score: tuple[float, float] = (0.0, 0.0)  # (similarity, rms) of the latest evaluated window
         self.reset()
 
     def reset(self) -> None:
@@ -108,6 +109,7 @@ class SplashDetector:
         if self._cooldown_left > 0:
             return False
         sim, rms = self.score(self.buf)
+        self.last_score = (sim, rms)
         if rms >= self.min_rms and sim >= self.threshold:
             ok, peak_db, sustained = self.transient()
             if not ok:

@@ -1,0 +1,13 @@
+# Per-machine settings shipped with the release. config.toml holds the defaults; anything here wins.
+# Edit THIS file (not config.toml) if you need to change something, e.g. your WoW keybinds.
+
+[audio]
+device = ""            # "" = use the Windows default sound output. If WoW plays to a different device, put part of its name here.
+min_rms = 0.01         # ignore sounds quieter than this
+min_snr_db = 0.0       # 0 = off. Raise to ~12 only if it reels in at the wrong moments.
+
+[variability]
+break_min = [3, 10]    # minutes per scheduled break
+
+[limits]
+max_session_hours = 4.0   # stops by itself after this long

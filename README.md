@@ -5,15 +5,21 @@ Windows background utility that automates fishing in World of Warcraft. It liste
 
 Note: automating gameplay can violate the game's Terms of Service and risk the account. Use at your own risk.
 
-## Prerequisites
+## Download (no Python needed)
+Get `wowFishing-vX.Y.Z-windows.zip` from the Releases page, unzip it, and follow the `README.txt` inside.
+It contains two double-click launchers: `1-Test-Detection.bat` (listens only, presses no keys) and
+`2-Start-Fishing.bat`. The exe is unsigned, so Windows SmartScreen will warn once ("More info" > "Run anyway").
+Verify the download against the `.sha256` file on the release page if you like.
+
+## Prerequisites (running from source)
 - Windows 10/11, WoW running on the same machine (window title `World of Warcraft`, class `waApplication Window`)
 - Python 3.11+ (developed on 3.14)
 - WoW audio settings: Sound in Background ON; audio plays through the default output device and is not muted
-- In-game keybinds: fishing on `4`, Interact on `i` (plain keys, no modifiers; see `config.toml`)
+- In-game keybinds: cast on `;`, Interact on `i` (plain keys, no modifiers; see `config.toml`)
 
-## Installation
+## Installation (from source)
 ```
-git clone http://192.168.1.120:3300/gitea_admin/wowFishing.git
+git clone <repo-url>
 cd wowFishing
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
@@ -31,8 +37,14 @@ run.bat --dry-run --log-level DEBUG
   if it was idle between catches it adopts your cast). Only counts when WoW is focused. Disable with `detect_manual_cast = false` in `[keys]`.
 - `ctrl+alt+q`: stop and exit
 - `--dry-run`: log keypresses instead of sending them (use to test detection)
+- `--test-mode`: listen only, never press a key. Prints `Splash heard!` for each detected bite, a status line every
+  10 s (game sound level, closest match to a splash) and a summary on exit. Use it first on any new machine.
+- `--verbose`: raw `key=value` log lines on the console instead of the plain-English output
 
-Logs go to the console and `logs/wowfishing.log`. Look for `cast_sent`, `splash_detected`, `interact_sent`. The loop stops by itself on session cap, after repeated timeouts, or if the WoW window disappears.
+The console shows short plain-English lines. The full structured log (`cast_sent`, `splash_detected`, `interact_sent`, ...)
+always goes to `logs/wowfishing.log`. Machine-specific overrides go in `config.local.toml` (git-ignored, deep-merged over `config.toml`).
+The loop stops by itself on session cap, after repeated timeouts, or if the WoW window disappears.
+Building the release zip: see `docs/build_release.md`.
 
 Quick key tests (no game loop): `.venv\Scripts\python.exe tools/send_test.py 4 5 bg` (switch windows during the 5s countdown).
 
@@ -70,9 +82,17 @@ src/humanizer.py         randomized delays/pauses/breaks
 src/nudge.py             safe periodic sidestep (see docs/nudge.md)
 src/input_sender.py      SendInput (foreground) and PostMessage (background) key sending
 src/window_guard.py      finds/validates the WoW window
-tools/                   recording, calibration, key tests
+src/console.py           plain-English console output (log handler + say())
+src/listen_test.py       --test-mode loop (detect and report, no keys)
+src/preflight.py         startup checklist text
+src/version.py           release version
+release/                 files shipped in the zip (launchers, friend README, config.local.toml template)
+tools/                   recording, calibration, key tests, build_release.py
 data/splash_fingerprint.npy  trained splash fingerprint
 tests/                   pytest suite (run: .venv\Scripts\python.exe -m pytest)
 .claude/prompts/         implementation plan
 ```
 `clips/` (calibration audio) and `logs/` are git-ignored.
+
+## License
+GPL-3.0-or-later. See `LICENSE`. Source: https://github.com/builderOfTheWorlds/wowFishing
